@@ -9,7 +9,7 @@
 
 - **Título:** Sangre Quieta, la serie de terror vertical que no sale en cámara
 - **Categoría:** Audiovisual / Series
-- **Objetivo:** 2.500 € [AJUSTAR]
+- **Objetivo:** 1.500 € [AJUSTAR]
 - **Duración de la campaña:** 40 días
 - **Resumen (una frase):** Una serie de terror en capítulos de 90 segundos, hecha para el móvil: muertos que vuelven en diez segundos y algo que la cámara no consigue grabar.
 
@@ -29,7 +29,7 @@ La historia la cuentan dos hermanos:
 Zombis en el sótano, algo flotando en la ventana, y una regla que lo cambia todo: lo que da miedo de verdad no sale en cámara.
 
 ### ¿En qué punto estamos?
-Los capítulos 1 y 2 ya están hechos y publicados [AJUSTAR: enlaza aquí]. Ya existen el guion, los personajes, los escenarios y un sistema de producción que funciona. Lo que falta es lo que cuesta dinero: **terminar la temporada 1 completa, con 10 capítulos**, y que suene y se vea como se merece.
+Los capítulos 1 y 2 ya están hechos y publicados [AJUSTAR: enlaza aquí]. Ya existen el guion, los personajes, los escenarios y un sistema de producción que funciona. Lo que falta es lo que cuesta dinero: **terminar la temporada 1 completa: 50 capítulos**, a un ritmo de 2 o 3 por semana durante unos 6 meses, y que suene y se vea como se merece.
 
 ### ¿Cómo se hace?
 Te lo cuento sin rodeos: Sangre Quieta se produce con herramientas de **vídeo generado por inteligencia artificial** (Google Flow / Veo). El guion, la dirección, los personajes, el montaje, el ritmo y los sustos son míos. La IA es mi cámara, mi plató y mi reparto.
@@ -40,20 +40,22 @@ Soy Kwis. Me dedico al vídeo y la foto para marcas, y por las noches hago esto:
 
 ---
 
-## 3. ¿En qué se gasta el dinero? (2.500 €) [AJUSTAR]
+## 3. ¿En qué se gasta el dinero? (1.500 €) [AJUSTAR]
+
+Cada capítulo tiene unas 12 tomas, y cada toma se genera varias veces hasta que sale bien. 50 capítulos son unas 600 tomas finales y varios miles de generaciones.
 
 | Partida | € |
 |---|---|
-| Créditos y suscripción de generación de vídeo (Flow/Veo), 4 meses | 1.000 |
-| Música original y diseño de sonido | 500 |
-| Montaje, color y subtítulos (CapCut Pro y otras herramientas) | 200 |
-| Producción y envío de recompensas | 350 |
-| Comisión de Verkami y pasarela de pago (~8 % + IVA) | 300 |
+| Suscripción de Flow (30 $/mes ≈ 28 €), 6 meses | 170 |
+| Créditos extra de generación (repeticiones y tomas complicadas) | 380 |
+| Música original y diseño de sonido para toda la temporada | 350 |
+| CapCut Pro y herramientas de montaje y subtítulos, 6 meses | 60 |
+| Producción y envío de recompensas | 240 |
+| Comisión de Verkami y pasarela de pago (~8 % + IVA) | 150 |
 | Imprevistos | 150 |
-| **Total** | **2.500** |
+| **Total** | **1.500** |
 
-**Si pasamos del objetivo:** con 4.000 € hacemos una **temporada 2**, y con 6.000 € un **capítulo especial largo de 10 minutos** en horizontal. [AJUSTAR]
-
+**Si pasamos del objetivo:** con 2.500 € sube la calidad, con modelos de vídeo mejores y sonido de cine. Con 4.000 € hacemos una **temporada 2**. [AJUSTAR]
 ---
 
 ## 4. Recompensas [AJUSTAR precios]
@@ -88,11 +90,11 @@ Voz en off: "Un muerto que vuelve en diez segundos. Una enfermera atrapada en el
 
 **0:55–1:15 · Qué necesito**
 A cámara:
-"Ya tengo dos capítulos. Quiero hacer la temporada entera: diez capítulos, con música original y sonido de verdad. Lo hago con IA, sí, pero cada toma se repite veinte veces hasta que da miedo. Y eso cuesta."
+"Ya tengo dos capítulos. Quiero hacer la temporada entera: cincuenta capítulos, con música original y sonido de verdad. Lo hago con IA, sí, pero cada toma se repite veinte veces hasta que da miedo. Y eso cuesta."
 
 **1:15–1:30 · Llamada a la acción**
 "Desde 5 € sales en los créditos. Con 90 € te convierto en zombi. En serio. Entra, mira las recompensas… y no mires a la ventana."
-Corte a negro. Latido. TEXTO: SANGRE QUIETA · VERKAMI
+Corte a negro. Latido. TEXTO: SANGRE QUIETA · 50 CAPÍTULOS · VERKAMI
 
 ---
 
