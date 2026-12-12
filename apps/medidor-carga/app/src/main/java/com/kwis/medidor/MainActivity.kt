@@ -18,6 +18,7 @@ class MainActivity : Activity() {
     private lateinit var medidor: Medidor; private lateinit var grafica: Grafica
     private lateinit var tMa: TextView; private lateinit var tEstado: TextView; private lateinit var tNivel: TextView
     private lateinit var tSesion: TextView; private lateinit var tCap: TextView
+    private lateinit var tMarca: TextView; private lateinit var tConsejo: TextView; private lateinit var tCargador: TextView
     private val celdas = HashMap<String, TextView>()
     private var maxMa = Int.MIN_VALUE; private var minMa = Int.MAX_VALUE; private var suma = 0L; private var n = 0
     private var mahSesion = 0.0; private var ultimo = 0L; private var lectura: Lectura? = null
@@ -64,18 +65,22 @@ class MainActivity : Activity() {
         tNivel = txt("", 15f, TEXTO2); col.addView(tNivel)
         medidor = Medidor(this); tMa = txt("—", 56f, bold = true).apply { gravity = Gravity.CENTER }
         tEstado = txt("", 18f, VERDE, true).apply { gravity = Gravity.CENTER }
-        tSesion = txt("", 14f, TEXTO2)
-        col.addView(tarjeta(medidor, tMa, txt("mA", 16f, TEXTO2).apply { gravity = Gravity.CENTER }, tEstado, tSesion,
+        tMarca = txt("", 15f, TEXTO2).apply { gravity = Gravity.CENTER }
+        tSesion = txt("", 14f, TEXTO2).apply { setPadding(0, (8 * dp).toInt(), 0, 0) }
+        col.addView(tarjeta(medidor, tMa, txt("mA", 16f, TEXTO2).apply { gravity = Gravity.CENTER }, tEstado, tMarca, tSesion,
             boton("Reiniciar máximos") { maxMa = Int.MIN_VALUE; minMa = Int.MAX_VALUE; suma = 0; n = 0; mahSesion = 0.0; grafica.datos.clear() }))
         grafica = Grafica(this)
         col.addView(tarjeta(txt("Corriente en vivo", 17f, bold = true), grafica))
         col.addView(rejilla("Potencia", "Voltaje", "Temperatura", "Nivel", "Llena en", "Conectado", "Salud", "Tecnología", "Ciclos"))
+        tCargador = txt("", 15f); tConsejo = txt("", 14f, TEXTO2).apply { setPadding(0, (6 * dp).toInt(), 0, 0) }
+        col.addView(tarjeta(txt("Tipo de carga", 17f, bold = true), tCargador, tConsejo))
         tCap = txt("", 15f)
         col.addView(tarjeta(txt("Capacidad de la batería", 17f, bold = true), tCap))
         col.addView(tarjeta(txt("Alertas (con el monitor activo)", 17f, bold = true),
             deslizador("limite", "Avisar al cargar hasta", 80, 50, 100, " %"),
             deslizador("bajo", "Avisar con batería baja", 20, 5, 50, " %"),
             deslizador("calor", "Avisar si la temperatura pasa de", 42, 35, 50, " °C"),
+            deslizador("factor", "Corrección de corriente (x2 en baterías de doble celda)", 1, 1, 2, "x"),
             deslizador("diseno", "Capacidad de diseño", Battery.capacidadDiseno(this) ?: 6000, 1000, 10000, " mAh")))
         val monitor = Switch(this).apply { text = "Monitor en segundo plano (notificación con mA)"; setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("monitor", false)
@@ -83,7 +88,12 @@ class MainActivity : Activity() {
         val pantalla = Switch(this).apply { text = "Mantener pantalla encendida"; setTextColor(Color.WHITE)
             setOnCheckedChangeListener { _, on -> if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
         col.addView(tarjeta(monitor, pantalla, boton("Compartir lectura") { compartir() }))
-        setContentView(ScrollView(this).apply { setBackgroundColor(0xFF0E1117.toInt()); addView(col) })
+        col.addView(txt("Widget: mantén pulsada la pantalla de inicio → Widgets → Medidor de carga. Para que se actualice en tiempo real activa el monitor en segundo plano.", 13f, TEXTO2))
+        val raiz = ScrollView(this).apply { setBackgroundColor(0xFF0E1117.toInt()); addView(col) }
+        raiz.setOnApplyWindowInsetsListener { v, ins ->
+            val pd = (16 * dp).toInt()
+            col.setPadding(pd, pd + ins.systemWindowInsetTop, pd, pd * 2 + ins.systemWindowInsetBottom); ins }
+        setContentView(raiz)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         if (prefs.getBoolean("monitor", false)) servicio(true)
     }
@@ -103,8 +113,16 @@ class MainActivity : Activity() {
         maxMa = maxOf(maxMa, l.ma); minMa = minOf(minMa, l.ma); suma += l.ma; n++
         medidor.ma = l.ma; medidor.invalidate(); grafica.add(l.ma)
         tMa.text = "${l.ma}"
-        val vel = when { !l.cargando -> "Descargando"; l.ma > 3000 -> "⚡ Carga rápida"; l.ma > 1000 -> "Carga normal"; else -> "Carga lenta" }
-        tEstado.text = vel; tEstado.setTextColor(if (l.cargando) VERDE else ROJO)
+        val t = Carga.clasificar(l.cargando, l.vatios, l.cargadorW)
+        tEstado.text = t.general; tEstado.setTextColor(t.color); medidor.color = t.color
+        tMarca.text = t.marca
+        tCargador.text = buildString {
+            append("Potencia real a la batería: %.1f W\n".format(l.vatios))
+            append("El cargador ofrece: ${l.cargadorW?.let { "%.0f W".format(it) } ?: "el móvil no lo informa"}\n")
+            append("Escala: lenta <5 W · normal <12 W · rápida <20 W · súper rápida <40 W · ultra rápida ≥40 W")
+        }
+        tConsejo.text = if (l.cargando) Carga.consejo(l.nivel, l.temp) else ""
+        Widget.refrescar(this)
         tNivel.text = "${if (l.cargando) "Cargando" else "Descargando"} · ${l.nivel} %"
         tSesion.text = "Máximo ${maxMa} mA · Mínimo ${minMa} mA · Media ${suma / n} mA\nEn esta sesión: %+.0f mAh".format(mahSesion)
         fun set(k: String, v: String) { celdas[k]?.text = v }

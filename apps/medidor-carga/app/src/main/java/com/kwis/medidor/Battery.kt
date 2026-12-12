@@ -10,7 +10,7 @@ import kotlin.math.abs
 data class Lectura(
     val ma: Int, val voltaje: Double, val temp: Double, val nivel: Int, val cargando: Boolean,
     val enchufe: String, val salud: String, val tecnologia: String, val ciclos: Int?,
-    val mahAhora: Int?, val mahLlena: Int?, val minutosLlena: Long?
+    val mahAhora: Int?, val mahLlena: Int?, val minutosLlena: Long?, val cargadorW: Double?
 ) { val vatios get() = abs(ma) * voltaje / 1000.0 }
 
 object Battery {
@@ -38,8 +38,13 @@ object Battery {
         var min: Long? = null
         if (cargando && Build.VERSION.SDK_INT >= 28) bm.computeChargeTimeRemaining().takeIf { it > 0 }?.let { min = it / 60000 }
         if (min == null && cargando && ma > 50 && mahAhora != null && mahLlena != null) min = ((mahLlena - mahAhora) * 60L / ma).coerceAtLeast(0)
+        val maxI = i.getIntExtra("max_charging_current", 0).toDouble()   // µA que declara el cargador
+        val maxV = i.getIntExtra("max_charging_voltage", 0).toDouble()   // µV
+        val cargadorW = if (maxI > 0 && maxV > 0) (maxI / 1e6) * (maxV / 1e6) else null
+        val factor = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getInt("factor", 1)
+        ma *= factor
         return Lectura(ma, i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) / 1000.0, i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0,
-            nivel, cargando, enchufe, salud, i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "—", ciclos, mahAhora, mahLlena, min)
+            nivel, cargando, enchufe, salud, i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "—", ciclos, mahAhora, mahLlena, min, cargadorW?.takeIf { it in 2.0..300.0 })
     }
 
     fun capacidadDiseno(ctx: Context): Int? = try {

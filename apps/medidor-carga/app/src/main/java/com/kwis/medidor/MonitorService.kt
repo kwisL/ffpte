@@ -41,8 +41,10 @@ class MonitorService : Service() {
         val l = Battery.leer(this)
         val p = getSharedPreferences("ajustes", Context.MODE_PRIVATE)
         val lim = p.getInt("limite", 80); val bajo = p.getInt("bajo", 20); val calor = p.getInt("calor", 42)
-        val titulo = if (l.cargando) "Cargando a ${l.ma} mA · %.1f W".format(l.vatios) else "Descargando ${-l.ma} mA"
-        getSystemService(NotificationManager::class.java).notify(1, noti(titulo, "${l.nivel}% · %.1f °C · %.2f V".format(l.temp, l.voltaje)))
+        val t = Carga.clasificar(l.cargando, l.vatios, l.cargadorW)
+        Widget.refrescar(this)
+        val titulo = if (l.cargando) "${t.general} · ${l.ma} mA · %.1f W".format(l.vatios) else "Descargando ${-l.ma} mA"
+        getSystemService(NotificationManager::class.java).notify(1, noti(titulo, "${t.marca.ifEmpty { "" }} ${l.nivel}% · %.1f °C · %.2f V".format(l.temp, l.voltaje)))
         if (l.cargando && l.nivel >= lim && !avisoLleno) { avisoLleno = true; alerta(2, "Batería al ${l.nivel}%", "Ya puedes desconectar el cargador para cuidar la batería.") }
         if (!l.cargando) avisoLleno = false
         if (!l.cargando && l.nivel <= bajo && !avisoBajo) { avisoBajo = true; alerta(3, "Batería baja: ${l.nivel}%", "Conecta el cargador.") }
