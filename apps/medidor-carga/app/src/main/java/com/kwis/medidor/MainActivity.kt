@@ -24,7 +24,7 @@ class MainActivity : Activity() {
     private var mahSesion = 0.0; private var ultimo = 0L; private var lectura: Lectura? = null
     private val prefs by lazy { getSharedPreferences("ajustes", Context.MODE_PRIVATE) }
     private val dp get() = resources.displayMetrics.density
-    private val loop = object : Runnable { override fun run() { actualizar(); h.postDelayed(this, 1000) } }
+    private val loop = object : Runnable { override fun run() { try { actualizar() } catch (e: Exception) { Fallos.guardar(this@MainActivity, e) }; h.postDelayed(this, 1000) } }
 
     private fun txt(s: String, size: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(this).apply {
         text = s; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD }
@@ -59,6 +59,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        Fallos.instalar(this)
         window.statusBarColor = 0xFF0E1117.toInt()
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; val pd = (16 * dp).toInt(); setPadding(pd, pd, pd, pd * 2) }
         col.addView(txt("Medidor de carga", 28f, bold = true))
@@ -92,15 +93,20 @@ class MainActivity : Activity() {
         val raiz = ScrollView(this).apply { setBackgroundColor(0xFF0E1117.toInt()); addView(col) }
         raiz.setOnApplyWindowInsetsListener { v, ins ->
             val pd = (16 * dp).toInt()
-            col.setPadding(pd, pd + ins.systemWindowInsetTop, pd, pd * 2 + ins.systemWindowInsetBottom); ins }
+            v.setPadding(0, ins.systemWindowInsetTop, 0, ins.systemWindowInsetBottom); col.setPadding(pd, pd, pd, pd * 2); ins }
+        raiz.clipToPadding = true
         setContentView(raiz)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+        Fallos.leer(this)?.let { col.addView(tarjeta(txt("Último error guardado (mándame captura):", 15f, ROJO, true), txt(it, 12f, TEXTO2),
+            boton("Borrar error") { Fallos.borrar(this); recreate() }), 1) }
         if (prefs.getBoolean("monitor", false)) servicio(true)
     }
 
     private fun servicio(on: Boolean) {
         val i = Intent(this, MonitorService::class.java)
-        if (on) startForegroundService(i) else stopService(i)
+        try { if (on) startForegroundService(i) else stopService(i) }
+        catch (e: Exception) { Fallos.guardar(this, e); prefs.edit().putBoolean("monitor", false).apply()
+            Toast.makeText(this, "No se pudo iniciar el monitor: ${e.message}", Toast.LENGTH_LONG).show() }
     }
     override fun onResume() { super.onResume(); h.post(loop) }
     override fun onPause() { h.removeCallbacks(loop); super.onPause() }
@@ -123,11 +129,11 @@ class MainActivity : Activity() {
         }
         tConsejo.text = if (l.cargando) Carga.consejo(l.nivel, l.temp) else ""
         Widget.refrescar(this)
-        tNivel.text = "${if (l.cargando) "Cargando" else "Descargando"} · ${l.nivel} %"
+        tNivel.text = "${if (l.cargando) "Cargando" else "Descargando"} · %.2f %%".format(l.nivelExacto)
         tSesion.text = "Máximo ${maxMa} mA · Mínimo ${minMa} mA · Media ${suma / n} mA\nEn esta sesión: %+.0f mAh".format(mahSesion)
         fun set(k: String, v: String) { celdas[k]?.text = v }
         set("Potencia", "%.1f W".format(l.vatios)); set("Voltaje", "%.2f V".format(l.voltaje))
-        set("Temperatura", "%.1f °C".format(l.temp)); set("Nivel", "${l.nivel} %")
+        set("Temperatura", "%.1f °C".format(l.temp)); set("Nivel", "%.2f %%".format(l.nivelExacto))
         set("Llena en", l.minutosLlena?.let { if (it >= 60) "${it / 60} h ${it % 60} min" else "$it min" } ?: "—")
         set("Conectado", l.enchufe); set("Salud", l.salud); set("Tecnología", l.tecnologia); set("Ciclos", l.ciclos?.toString() ?: "—")
         celdas["Temperatura"]?.setTextColor(if (l.temp >= prefs.getInt("calor", 42)) ROJO else Color.WHITE)

@@ -57,9 +57,9 @@ fun dibujarCirculo(l: Lectura, t: TipoCarga, lado: Int = 600): Bitmap {
     p.style = Paint.Style.STROKE; p.strokeWidth = lado * 0.05f; p.strokeCap = Paint.Cap.ROUND
     p.color = 0xFF2A3140.toInt(); c.drawCircle(cx, cx, r, p)
     p.shader = SweepGradient(cx, cx, intArrayOf(t.color, Color.WHITE, t.color), null)
-    c.drawArc(RectF(cx - r, cx - r, cx + r, cx + r), -90f, 360f * l.nivel / 100f, false, p); p.shader = null
+    c.drawArc(RectF(cx - r, cx - r, cx + r, cx + r), -90f, 360f * l.nivelExacto.toFloat() / 100f, false, p); p.shader = null
     p.style = Paint.Style.FILL; p.textAlign = Paint.Align.CENTER; p.color = Color.WHITE
-    p.typeface = Typeface.DEFAULT_BOLD; p.textSize = lado * 0.22f; c.drawText("${l.nivel}%", cx, cx + lado * 0.02f, p)
+    p.typeface = Typeface.DEFAULT_BOLD; p.textSize = lado * 0.19f; c.drawText("%.2f%%".format(l.nivelExacto), cx, cx + lado * 0.02f, p)
     p.typeface = Typeface.DEFAULT; p.textSize = lado * 0.075f
     c.drawText(if (l.cargando) "⚡ ${l.ma} mA · %.1f W".format(l.vatios) else "${l.ma} mA", cx, cx + lado * 0.13f, p)
     p.color = t.color; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = lado * 0.065f

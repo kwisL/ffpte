@@ -12,7 +12,7 @@ import android.os.Looper
 class MonitorService : Service() {
     private val h = Handler(Looper.getMainLooper())
     private var avisoLleno = false; private var avisoBajo = false; private var avisoCalor = false
-    private val loop = object : Runnable { override fun run() { actualizar(); h.postDelayed(this, 3000) } }
+    private val loop = object : Runnable { override fun run() { try { actualizar() } catch (e: Exception) { Fallos.guardar(this@MonitorService, e) }; h.postDelayed(this, 2000) } }
 
     override fun onBind(i: Intent?): IBinder? = null
     override fun onCreate() {
@@ -44,10 +44,10 @@ class MonitorService : Service() {
         val t = Carga.clasificar(l.cargando, l.vatios, l.cargadorW)
         Widget.refrescar(this)
         val titulo = if (l.cargando) "${t.general} · ${l.ma} mA · %.1f W".format(l.vatios) else "Descargando ${-l.ma} mA"
-        getSystemService(NotificationManager::class.java).notify(1, noti(titulo, "${t.marca.ifEmpty { "" }} ${l.nivel}% · %.1f °C · %.2f V".format(l.temp, l.voltaje)))
-        if (l.cargando && l.nivel >= lim && !avisoLleno) { avisoLleno = true; alerta(2, "Batería al ${l.nivel}%", "Ya puedes desconectar el cargador para cuidar la batería.") }
+        getSystemService(NotificationManager::class.java).notify(1, noti(titulo, "%.2f %% · %.1f °C · %.2f V · %s".format(l.nivelExacto, l.temp, l.voltaje, t.marca)))
+        if (l.cargando && l.nivel >= lim && !avisoLleno) { avisoLleno = true; alerta(2, "Batería al ${l.nivel} %", "Ya puedes desconectar el cargador para cuidar la batería.") }
         if (!l.cargando) avisoLleno = false
-        if (!l.cargando && l.nivel <= bajo && !avisoBajo) { avisoBajo = true; alerta(3, "Batería baja: ${l.nivel}%", "Conecta el cargador.") }
+        if (!l.cargando && l.nivel <= bajo && !avisoBajo) { avisoBajo = true; alerta(3, "Batería baja: ${l.nivel} %", "Conecta el cargador.") }
         if (l.cargando) avisoBajo = false
         if (l.temp >= calor && !avisoCalor) { avisoCalor = true; alerta(4, "Batería caliente: %.1f °C".format(l.temp), "Quita la funda o deja de usar el móvil mientras carga.") }
         if (l.temp < calor - 2) avisoCalor = false

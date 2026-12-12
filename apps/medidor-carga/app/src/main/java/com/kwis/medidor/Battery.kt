@@ -10,7 +10,8 @@ import kotlin.math.abs
 data class Lectura(
     val ma: Int, val voltaje: Double, val temp: Double, val nivel: Int, val cargando: Boolean,
     val enchufe: String, val salud: String, val tecnologia: String, val ciclos: Int?,
-    val mahAhora: Int?, val mahLlena: Int?, val minutosLlena: Long?, val cargadorW: Double?
+    val mahAhora: Int?, val mahLlena: Int?, val minutosLlena: Long?, val cargadorW: Double?,
+    val nivelExacto: Double = nivel.toDouble()
 ) { val vatios get() = abs(ma) * voltaje / 1000.0 }
 
 object Battery {
@@ -43,8 +44,9 @@ object Battery {
         val cargadorW = if (maxI > 0 && maxV > 0) (maxI / 1e6) * (maxV / 1e6) else null
         val factor = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE).getInt("factor", 1)
         ma *= factor
+        val exacto = Precision.calcular(nivel, cc.toLong().takeIf { it > 0 && cc != Int.MIN_VALUE }, ma, mahLlena)
         return Lectura(ma, i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) / 1000.0, i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0,
-            nivel, cargando, enchufe, salud, i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "—", ciclos, mahAhora, mahLlena, min, cargadorW?.takeIf { it in 2.0..300.0 })
+            nivel, cargando, enchufe, salud, i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "—", ciclos, mahAhora, mahLlena, min, cargadorW?.takeIf { it in 2.0..300.0 }, exacto)
     }
 
     fun capacidadDiseno(ctx: Context): Int? = try {
@@ -52,4 +54,28 @@ object Battery {
         val p = c.getConstructor(Context::class.java).newInstance(ctx)
         (c.getMethod("getBatteryCapacity").invoke(p) as Double).toInt().takeIf { it > 0 }
     } catch (e: Exception) { null }
+}
+
+/** Calcula el % con decimales: usa el contador de carga (µAh) y, si no cambia, integra los mA. */
+object Precision {
+    private var nivelAnt = -1; private var ccEnCambio = -1L; private var porPct = 0.0
+    private var extra = 0.0; private var t = 0L
+    fun calcular(nivel: Int, cc: Long?, ma: Int, mahLlena: Int?): Double {
+        val ahora = android.os.SystemClock.elapsedRealtime()
+        if (porPct <= 0 && mahLlena != null) porPct = mahLlena / 100.0 * 1000   // µAh por 1 %
+        if (nivel != nivelAnt) {
+            if (nivelAnt >= 0 && cc != null && ccEnCambio > 0) {
+                val d = kotlin.math.abs(cc - ccEnCambio).toDouble() / kotlin.math.abs(nivel - nivelAnt)
+                if (d > porPct * 0.5 && d < porPct * 1.5) porPct = d
+            }
+            nivelAnt = nivel; ccEnCambio = cc ?: -1; extra = if (ma >= 0) 0.0 else 0.99; t = ahora
+            return nivel.toDouble() + extra
+        }
+        if (porPct <= 0) return nivel.toDouble()
+        val dt = if (t == 0L) 0.0 else (ahora - t) / 3_600_000.0; t = ahora
+        extra += ma * 1000.0 * dt / porPct
+        if (cc != null && ccEnCambio > 0 && cc != ccEnCambio) extra = (cc - ccEnCambio) / porPct + (if (ma >= 0) 0.0 else 0.99)
+        extra = extra.coerceIn(0.0, 0.99)
+        return nivel + extra
+    }
 }
